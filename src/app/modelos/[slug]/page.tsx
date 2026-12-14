@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import FichaTecnica from '@/components/FichaTecnica'
+import FormularioReserva from '@/components/FormularioReserva'
 import Galeria from '@/components/Galeria'
 import { obtenerModelo, obtenerModelos } from '@/lib/modelos'
 
@@ -40,6 +41,9 @@ export default async function FichaModelo({ params }: PageProps<'/modelos/[slug]
           {modelo.nombre}
         </h1>
         <p className="mt-2 text-lg">{modelo.eslogan}</p>
+        <a href="#reservar" className="boton-cta-rosa mt-4">
+          Reserva una prueba
+        </a>
       </header>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-5">
@@ -52,6 +56,18 @@ export default async function FichaModelo({ params }: PageProps<'/modelos/[slug]
           <FichaTecnica modelo={modelo} />
         </div>
       </div>
+
+      <section id="reservar" aria-labelledby="titulo-reserva" className="tarjeta mt-10 scroll-mt-24 p-4 hover:shadow-md md:p-6">
+        <h2 id="titulo-reserva" className="font-marca text-lg tracking-marca uppercase">
+          Reserva una prueba del {modelo.nombre}
+        </h2>
+        <p className="mt-1 mb-5 text-sm text-sobre-superficie/85">
+          De lunes a sábado, a partir de mañana. Elige día y hora y te confirmamos al momento.
+        </p>
+        {/* La ficha es estática (SSG); solo el formulario se hidrata en el navegador. Recibe datos
+            serializables: el slug y el nombre del modelo. */}
+        <FormularioReserva modelo={modelo.slug} nombreModelo={modelo.nombre} />
+      </section>
     </article>
   )
 }

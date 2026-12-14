@@ -25,28 +25,31 @@ No hace falta ninguna API externa ni variables de entorno: los modelos salen de 
 las reservas las guarda el propio servidor.
 
 **Qué puedes hacer**
-- **Gama Alpine** en la portada y una **comparativa** de los modelos en `/modelos`.
-- **Ficha de cada modelo** en `/modelos/[slug]` (`/modelos/a110-gts`, `/modelos/a110-r-ultime`…) con datos
-  técnicos, galería y botón de reserva.
-- **Reservar una prueba** desde la ficha: el formulario valida en el navegador y el servidor vuelve a
-  validar. Si el hueco ya está cogido, el API responde 409 y el formulario lo explica.
-- **Mis reservas** en `/reservas`: lista las reservas y permite cancelarlas.
+- **Gama Alpine** en la portada, con el A110 R Ultime en cabeza.
+- **Comparativa** en `/modelos`: ordenar por potencia, aceleración, peso o peso/potencia y filtrar
+  combustión / eléctricos. El orden y el filtro van en la URL, así que cada vista se puede compartir.
+- **Ficha de cada modelo** en `/modelos/[slug]` (`/modelos/a110-gts`, `/modelos/a110-r-ultime`…) con
+  galería, ficha técnica, notas al pie y formulario de reserva.
+- **Reservar una prueba** desde la ficha: el formulario envía la reserva al API propio y muestra la
+  confirmación o, si algo falla, el error debajo del campo que corresponde.
 - **Tema claro / oscuro** como en la U5: la primera vez usa el del sistema y luego recuerda tu elección.
 
 **Qué probar**
-- **Modelo inexistente:** `/modelos/a120` muestra la página «Modelo no encontrado» (`notFound()`).
+- **Modelo inexistente:** `/modelos/a120` muestra «Modelo no encontrado» con un 404 real (`notFound()`).
 - **Ruta inexistente:** cualquier otra URL muestra el 404 general.
-- **Error en los datos:** cambiar en `src/data/modelos.json` una potencia por `"cafetera"`. Zod rechaza el
-  archivo, la carga lanza un error y aparece `error.tsx` con botón de reintentar en lugar de romper la app.
-- **Reserva inválida:** fecha pasada, domingo, fuera de horario o modelo que no existe → error en el
-  campo (422 desde el API).
-- **Reserva duplicada:** reservar dos veces el mismo modelo, día y hora → 409.
+- **Error en los datos:** con `npm run dev`, cambiar en `src/data/modelos.json` una potencia por
+  `"cafetera"` y recargar: Zod rechaza el archivo y aparece `error.tsx`. Al deshacer el cambio,
+  «Reintentar» recupera la página sin recargar.
+- **Reserva inválida:** hoy o una fecha pasada, un domingo o el formulario vacío → error en cada campo
+  (422 del API).
+- **Reserva duplicada:** reservar dos veces el mismo modelo, día y hora → «Ya hay una prueba de este
+  modelo a esa hora» (409).
 - **API a mano** (con el servidor arrancado):
 
 ```bash
 curl -i http://localhost:3000/api/reservas
-curl -i -X POST http://localhost:3000/api/reservas -H "Content-Type: application/json" -d "{\"modelo\":\"a110-gts\",\"fecha\":\"2027-01-15\",\"hora\":\"10:00\",\"nombre\":\"Ana\",\"email\":\"ana@ejemplo.com\"}"
-curl -i -X DELETE http://localhost:3000/api/reservas/ID_DE_LA_RESERVA
+curl -i "http://localhost:3000/api/reservas?modelo=a110-gts"
+curl -i -X POST http://localhost:3000/api/reservas -H "Content-Type: application/json" -d "{\"modelo\":\"a110-gts\",\"fecha\":\"2030-01-15\",\"hora\":\"10:00\",\"nombre\":\"Ana\",\"email\":\"ana@ejemplo.com\"}"
 ```
 
 ## Estructura
@@ -68,13 +71,11 @@ src/
 │  │  └─ [slug]/                ruta dinámica
 │  │     ├─ page.tsx            ficha: generateStaticParams, generateMetadata, notFound()
 │  │     └─ not-found.tsx       «Modelo no encontrado» con enlaces a los que existen
-│  ├─ reservas/page.tsx         mis reservas
-│  └─ api/reservas/
-│     ├─ route.ts               GET, POST
-│     └─ [id]/route.ts          GET, DELETE
-├─ components/                  componentes compartidos
+│  └─ api/reservas/route.ts     Route Handler: GET y POST
+├─ components/                  componentes (las hojas de cliente llevan 'use client' arriba)
 ├─ data/modelos.json            datos de la gama
-└─ lib/                         lectura y validación de datos, lógica de reservas (sin React)
+└─ lib/                         sin React: lectura y validación de la gama, reglas de las reservas,
+                                almacén de reservas, orden de la comparativa, formato de cifras
 ```
 
 **Por qué el `loading.tsx` está en `(listado)/` y no en `[slug]/`:** un `loading.tsx` hace que la respuesta
@@ -95,6 +96,7 @@ Lo muestra `npm run build`:
 | `/` | ○ estática, en el build | Solo lee la gama, que no cambia entre peticiones |
 | `/modelos` | ƒ dinámica, en cada petición | Lee `searchParams` (`?orden=peso&tipo=electrico`): cada URL es una vista distinta |
 | `/modelos/[slug]` | ● SSG: una página por modelo en el build | `generateStaticParams` da la lista de slugs; uno desconocido se genera al pedirlo y acaba en 404 |
+| `/api/reservas` | ƒ dinámica | Un Route Handler responde a cada petición con el estado actual de las reservas |
 
 ### Frontera servidor / cliente
 
@@ -107,34 +109,45 @@ Todo es Server Component salvo las **hojas** que necesitan estado, eventos o API
 | `BotonTema` | Lee y cambia la clase de `<html>` y guarda la elección en `localStorage`: APIs que solo existen en el navegador |
 | `Galeria` (carrusel de la ficha) | Estado de la foto activa (`useState`) y botones. Recibe de la página de servidor solo datos serializables (`src` y `alt`), ninguna función |
 | `error.tsx` | Next lo exige: es un error boundary de React y recibe la función `retry()` |
-| Formulario de reserva | _Fase 3:_ estado de los campos, validación mientras escribes y `fetch` al API propio |
-| Lista de reservas | _Fase 3:_ botón que llama a `DELETE` y actualiza la lista sin recargar |
+| `FormularioReserva` (en la ficha) | Estado del envío (enviando, errores, confirmación), evento `onSubmit` y `fetch` al API propio. La ficha que lo contiene sigue siendo estática y de servidor; le pasa solo el slug y el nombre del modelo |
 
 La comparativa ordena y filtra **sin un solo componente de cliente**: los botones son `<Link>` a URLs con
 `searchParams` y el servidor devuelve la tabla ya ordenada.
 
 Las páginas leen los modelos directamente desde `lib/` en el servidor, no llamando a su propio API: Next
 desaconseja que un Server Component haga `fetch` a un Route Handler de la misma app (es un viaje de red
-innecesario). El API lo consume quien lo necesita de verdad, el navegador (formulario y lista de reservas).
+innecesario). El API lo consume quien lo necesita de verdad: el navegador, desde el formulario.
 
 **¿Por qué un Route Handler y no una Server Action?** Las Server Actions son para mutaciones internas de
-la propia app; los Route Handlers, para APIs con URL pública. Las reservas son un recurso que debe poder
-usarse fuera de la web (con `curl`, una app móvil o el sistema del concesionario), con métodos HTTP y
-códigos de estado propios (201, 204, 404, 409, 422), así que encaja un Route Handler. Para no duplicar
-lógica, no hay también una Server Action que haga lo mismo.
+la propia app; los Route Handlers, para APIs con URL pública. Las reservas son un recurso que se puede
+usar fuera de la web (con `curl`, una app móvil o el sistema del concesionario), con métodos HTTP y
+códigos de estado propios, así que encaja un Route Handler. Para no duplicar lógica, no hay también una
+Server Action que haga lo mismo.
 
-### API de reservas
+### API de reservas (`src/app/api/reservas/route.ts`)
 
-| Método y ruta | Respuestas |
+| Método | Respuestas |
 |---|---|
-| `GET /api/reservas` | 200 con la lista |
-| `POST /api/reservas` | 201 con la reserva creada · 400 si el cuerpo no es JSON · 422 si los datos no son válidos · 409 si el hueco está ocupado |
-| `GET /api/reservas/[id]` | 200 · 404 si no existe |
-| `DELETE /api/reservas/[id]` | 204 sin cuerpo · 404 si no existe |
+| `GET /api/reservas` | **200** con los huecos ocupados (`modelo`, `fecha`, `hora`). Admite `?modelo=a110-gts` |
+| `POST /api/reservas` | **201** con la reserva creada · **400** si el cuerpo no es JSON · **422** si los datos no cumplen las reglas, con el error de cada campo · **409** si ese modelo ya tiene prueba ese día a esa hora |
+| Cualquier otro (`DELETE`, `PUT`…) | **405** Method Not Allowed: Next lo responde solo para los métodos que el archivo no exporta |
 
-**Limitación conocida:** las reservas se guardan en memoria del servidor. En local duran hasta que se
-para `npm run dev`; en Vercel cada instancia tiene su propia memoria y se vacía al reiniciarse, así que
-las reservas pueden desaparecer. Para un uso real habría que guardarlas en una base de datos.
+- **400 frente a 422:** 400 es una petición que ni se puede leer (JSON roto); 422, una que se entiende
+  pero cuyos datos no valen (fecha pasada, email mal escrito, modelo inexistente).
+- **422 frente a 409:** 422 depende solo de los datos enviados; 409 es un conflicto con el estado del
+  servidor (los mismos datos serían válidos si ese hueco estuviera libre).
+- **Reglas de una reserva** (`src/lib/reservas.ts`): modelo de la gama, fecha a partir de mañana y que
+  exista (no vale 30 de febrero), nunca en domingo, una de las horas de prueba, nombre de 2 a 60
+  caracteres y email válido. «Mañana» se calcula con la hora de España, aunque el servidor de Vercel
+  trabaje en UTC.
+- **Privacidad:** el GET es público, así que solo publica los huecos ocupados. El nombre y el email solo
+  se devuelven en el 201, a quien acaba de hacer la reserva.
+
+**Limitación conocida:** las reservas se guardan en memoria del servidor, en `globalThis` (como indican
+los apuntes: Next empaqueta por separado páginas y Route Handlers y un array de módulo no se compartiría).
+En local duran hasta que se para el servidor; en Vercel cada instancia tiene su propia memoria y se vacía
+al reiniciarse, así que las reservas pueden desaparecer. Para un uso real harían falta una base de datos
+y una forma de cancelar (`DELETE`), que se dejó fuera para no sobredimensionar la app.
 
 ## Tests
 
@@ -242,5 +255,19 @@ dependencias y ejecutar los tests. Los commits los hago yo al terminar cada fase
   comprobar el HTML con `curl` vio que ninguno de los dos llegaba al `<head>`: un `not-found.tsx` anidado
   no admite metadatos (solo el de la raíz). Quitó el truco que no funcionaba. Lo importante sí está
   comprobado: la respuesta es un 404 de verdad y Next añade `noindex`.
+- **Tamaño del API (no sobredimensionar):** el plan inicial de Claude para las reservas tenía dos Route
+  Handlers (`/api/reservas` y `/api/reservas/[id]` con GET y DELETE), una página `/reservas` con la lista y
+  un botón de cancelar. Le recordé que la defensa es escrita y que la app no debe crecer más de lo que
+  pide la misión. Nos quedamos con la versión mínima: un solo `route.ts` con GET y POST y un formulario en
+  la ficha. Cumple «Route Handler propio consumido desde la propia app» con códigos de estado que tienen
+  sentido (200, 201, 400, 409, 422), y son tres archivos que puedo explicar enteros.
+- **¿El JSON no era ya un API?** Le pregunté si `modelos.json` no servía ya como API, como el `db.json`
+  de la U4. Me aclaró la diferencia: en la U4 lo servía json-server por HTTP; aquí es un archivo que el
+  servidor lee con `fs`, sin URL. Convertirlo en un `GET /api/modelos` de solo lectura cumpliría poco
+  (un solo método) y obligaría a inventar un consumidor, porque las páginas ya leen los datos en el
+  servidor y llamar a su propio API es un antipatrón. Por eso el API son las reservas.
+- **GET sin datos personales:** al escribir el GET, Claude decidió no devolver nombres ni correos,
+  solo los huecos ocupados: el GET es una URL pública y cualquiera podría leerla. Lo comprobó con los
+  tests y con `curl` contra el servidor de producción.
 
 _Se completa al cerrar cada fase con lo que reviso, corrijo o rechazo._
