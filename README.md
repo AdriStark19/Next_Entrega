@@ -151,7 +151,27 @@ y una forma de cancelar (`DELETE`), que se dejó fuera para no sobredimensionar 
 
 ## Tests
 
-_Pendiente: se completa en la fase de tests con lo que comprueba cada archivo._
+Con **Vitest** y **React Testing Library**: `npm test` (o `npm run test:watch` mientras se programa).
+93 tests en 9 archivos, en tres niveles:
+
+| Archivo | Tests | Qué comprueba |
+|---|---|---|
+| **Lógica (`src/lib/__tests__/`)** | | Funciones puras, sin React ni Next |
+| `esquema-modelo.test.ts` | 14 | Zod acepta el `modelos.json` real y rechaza datos malos (potencia negativa, slug repetido, batería en un coche de gasolina…) |
+| `formato.test.ts` | 12 | Cifras en español («1.102 kg», «4,2 s»), relación peso/potencia y «—» cuando falta el dato |
+| `comparativa.test.ts` | 17 | Orden y filtro de la comparativa; los datos sin publicar van al final; parámetros de URL inventados vuelven al valor por defecto |
+| `navegacion.test.ts` | 6 | Cuándo un enlace del menú está activo (`/modelos/a110-r` no se marca en `/modelos/a110-r-ultime`) |
+| `reservas.test.ts` | 15 | Reglas de una reserva con una fecha fija: mañana sí y hoy no, domingos, 30 de febrero, horas, email; «hoy» con la hora de España |
+| **API (`src/app/api/reservas/__tests__/`)** | | |
+| `route.test.ts` | 10 | Llama al Route Handler con un `Request`, sin arrancar el servidor: 201, 400, 422, 409 y 200; el GET no publica nombres ni correos |
+| **Componentes de cliente (`src/components/__tests__/`)** | | RTL: se prueba lo que ve y hace el usuario |
+| `FormularioReserva.test.tsx` | 8 | Con `fetch` simulado: envía un POST al API, muestra la confirmación con un 201, pinta cada error bajo su campo con un 422 o 409, avisa con un 500 o sin conexión y desactiva el botón mientras envía |
+| `Galeria.test.tsx` | 6 | Siguiente y anterior dan la vuelta, los indicadores saltan a una foto, sin controles con una sola foto y aviso sin fotos |
+| `EnlaceActivo.test.tsx` | 5 | `aria-current="page"` según la ruta, con `usePathname` simulado |
+
+Los Server Components (páginas y layouts) no se prueban con RTL, porque son asíncronos y RTL no los
+sabe pintar. Su lógica está en `src/lib/` y tiene tests; el resultado se comprobó con `npm run build` y
+`curl` (estados 200 y 404, orden de la comparativa).
 
 ## Uso de IA
 
@@ -269,5 +289,14 @@ dependencias y ejecutar los tests. Los commits los hago yo al terminar cada fase
 - **GET sin datos personales:** al escribir el GET, Claude decidió no devolver nombres ni correos,
   solo los huecos ocupados: el GET es una URL pública y cualquiera podría leerla. Lo comprobó con los
   tests y con `curl` contra el servidor de producción.
+
+- **Tests que pasaban con un error de tipos:** en la fase 3, Claude escribió un test que pasaba con
+  `npm test`, pero `npm run build` falló: la hora del objeto de prueba era un `string` cualquiera y no
+  una de las horas válidas. Vitest no comprueba los tipos, solo ejecuta; el build sí. Lo corrigió tipando
+  el objeto, y desde entonces cada fase se cierra con tests, `tsc`, lint y build, no solo con los tests.
+- **Tests de componentes, solo los que tienen comportamiento:** siguiendo el criterio de no
+  sobredimensionar, solo se prueban con RTL las tres hojas de cliente con lógica (formulario, galería y
+  enlace activo). `BotonTema` no se prueba: su lógica es leer y escribir `localStorage`, y un test solo
+  comprobaría que jsdom imita al navegador.
 
 _Se completa al cerrar cada fase con lo que reviso, corrijo o rechazo._
