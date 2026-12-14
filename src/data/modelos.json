@@ -1,5 +1,41 @@
 [
   {
+    "slug": "a110-r-ultime",
+    "nombre": "A110 R Ultime",
+    "eslogan": "El A110 definitivo",
+    "propulsion": "combustion",
+    "carroceria": "Coupé biplaza",
+    "plazas": 2,
+    "motor": "1.8 turbo de 4 cilindros reforzado, central trasero",
+    "cambio": "Doble embrague de 7 marchas",
+    "potenciaCv": 345,
+    "parNm": 420,
+    "aceleracionS": 3.8,
+    "velocidadMaxKmh": 280,
+    "pesoKg": 1100,
+    "bateriaKwh": null,
+    "autonomiaKm": null,
+    "descripcion": "La versión más radical y exclusiva del A110: motor con más potencia y par, carrocería ensanchada con pasos de rueda y difusor de carbono, gran alerón trasero y una puesta a punto pensada para el circuito.",
+    "notas": [
+      "Los 345 CV se obtienen con gasolina RON102.",
+      "Velocidad máxima en circuito."
+    ],
+    "galeria": [
+      {
+        "src": "/modelos/a110-r-ultime/azul-frontal.webp",
+        "alt": "Alpine A110 R Ultime azul visto de frente en tres cuartos, con montañas nevadas al fondo"
+      },
+      {
+        "src": "/modelos/a110-r-ultime/azul-trasera.webp",
+        "alt": "Alpine A110 R Ultime azul visto desde atrás, con el gran alerón y los pasos de rueda ensanchados"
+      },
+      {
+        "src": "/modelos/a110-r-ultime/verde-calle.webp",
+        "alt": "Alpine A110 R Ultime verde aparcado en una calle, visto desde atrás"
+      }
+    ]
+  },
+  {
     "slug": "a110",
     "nombre": "A110",
     "eslogan": "La ligereza como punto de partida",
@@ -124,42 +160,6 @@
       {
         "src": "/modelos/a110-r/r70-tricolor.webp",
         "alt": "Tres Alpine A110 R70 en azul, blanco y rojo vistos desde arriba"
-      }
-    ]
-  },
-  {
-    "slug": "a110-r-ultime",
-    "nombre": "A110 R Ultime",
-    "eslogan": "El A110 definitivo",
-    "propulsion": "combustion",
-    "carroceria": "Coupé biplaza",
-    "plazas": 2,
-    "motor": "1.8 turbo de 4 cilindros reforzado, central trasero",
-    "cambio": "Doble embrague de 7 marchas",
-    "potenciaCv": 345,
-    "parNm": 420,
-    "aceleracionS": 3.8,
-    "velocidadMaxKmh": 280,
-    "pesoKg": 1100,
-    "bateriaKwh": null,
-    "autonomiaKm": null,
-    "descripcion": "La versión más radical y exclusiva del A110: motor con más potencia y par, carrocería ensanchada con pasos de rueda y difusor de carbono, gran alerón trasero y una puesta a punto pensada para el circuito.",
-    "notas": [
-      "Los 345 CV se obtienen con gasolina RON102.",
-      "Velocidad máxima en circuito."
-    ],
-    "galeria": [
-      {
-        "src": "/modelos/a110-r-ultime/azul-frontal.webp",
-        "alt": "Alpine A110 R Ultime azul visto de frente en tres cuartos, con montañas nevadas al fondo"
-      },
-      {
-        "src": "/modelos/a110-r-ultime/azul-trasera.webp",
-        "alt": "Alpine A110 R Ultime azul visto desde atrás, con el gran alerón y los pasos de rueda ensanchados"
-      },
-      {
-        "src": "/modelos/a110-r-ultime/verde-calle.webp",
-        "alt": "Alpine A110 R Ultime verde aparcado en una calle, visto desde atrás"
       }
     ]
   },

@@ -22,6 +22,14 @@ export function relacionPesoPotencia(pesoKg: number, potenciaCv: number): number
   return Math.round((pesoKg / potenciaCv) * 100) / 100
 }
 
+/**
+ * Cifra con unidad, o null si Alpine no publica el dato (la interfaz muestra entonces «—»).
+ * 1108, 'kg' → "1.108 kg"
+ */
+export function formatearCifra(valor: number | null, unidad: string): string | null {
+  return valor === null ? null : `${formatearEntero(valor)} ${unidad}`
+}
+
 /** 3.93 → "3,93 kg/CV" */
 export function formatearPesoPotencia(pesoKg: number, potenciaCv: number): string {
   const relacion = relacionPesoPotencia(pesoKg, potenciaCv)

@@ -31,10 +31,10 @@ describe('validarModelos', () => {
   it('acepta el data/modelos.json del proyecto', () => {
     const modelos = validarModelos(datosReales)
     expect(modelos.map((m) => m.slug)).toEqual([
+      'a110-r-ultime',
       'a110',
       'a110-gts',
       'a110-r',
-      'a110-r-ultime',
       'a290',
       'a390',
     ])

@@ -58,16 +58,16 @@ src/
 ├─ app/
 │  ├─ layout.tsx                cabecera, pie y tema (layout raíz)
 │  ├─ page.tsx                  portada con la gama
+│  ├─ error.tsx                 error al cargar los datos, con botón de reintentar
 │  ├─ not-found.tsx             404 general
 │  ├─ modelos/
 │  │  ├─ layout.tsx             layout anidado: selector de modelos común a la comparativa y las fichas
 │  │  ├─ (listado)/             grupo de rutas: no cambia la URL, que sigue siendo /modelos
-│  │  │  ├─ page.tsx            comparativa
+│  │  │  ├─ page.tsx            comparativa (orden y filtro por searchParams)
 │  │  │  └─ loading.tsx         esqueleto solo del listado
 │  │  └─ [slug]/                ruta dinámica
-│  │     ├─ page.tsx            ficha del modelo
-│  │     ├─ error.tsx
-│  │     └─ not-found.tsx       «Modelo no encontrado»
+│  │     ├─ page.tsx            ficha: generateStaticParams, generateMetadata, notFound()
+│  │     └─ not-found.tsx       «Modelo no encontrado» con enlaces a los que existen
 │  ├─ reservas/page.tsx         mis reservas
 │  └─ api/reservas/
 │     ├─ route.ts               GET, POST
@@ -82,17 +82,36 @@ empiece a enviarse con el esqueleto (y estado 200) antes de saber si el modelo e
 `[slug]`, `/modelos/a120` mostraría «Modelo no encontrado» pero con un 200 en vez de un 404. Con el
 grupo de rutas, el listado tiene su esqueleto y la ficha devuelve un 404 de verdad.
 
+**Por qué `error.tsx` está en la raíz de `app/`:** los datos los lee también el layout de `/modelos`, y un
+`error.tsx` no recoge los errores del layout de su misma carpeta, solo los de lo que va dentro. En la raíz
+recoge los fallos de la portada, de la comparativa y de las fichas, y la cabecera y el pie siguen visibles.
+
+### Renderizado
+
+Lo muestra `npm run build`:
+
+| Ruta | Cómo se genera | Por qué |
+|---|---|---|
+| `/` | ○ estática, en el build | Solo lee la gama, que no cambia entre peticiones |
+| `/modelos` | ƒ dinámica, en cada petición | Lee `searchParams` (`?orden=peso&tipo=electrico`): cada URL es una vista distinta |
+| `/modelos/[slug]` | ● SSG: una página por modelo en el build | `generateStaticParams` da la lista de slugs; uno desconocido se genera al pedirlo y acaba en 404 |
+
 ### Frontera servidor / cliente
 
-Todo es Server Component salvo lo que necesita estado, eventos o APIs del navegador:
+Todo es Server Component salvo las **hojas** que necesitan estado, eventos o APIs del navegador. La marca
+`'use client'` está en el componente más pequeño posible, no en la página ni en el layout que lo contiene:
 
 | Componente | Por qué es `'use client'` |
 |---|---|
-| Formulario de reserva | Estado de los campos, validación mientras escribes y `fetch` al API propio |
-| Lista de reservas (cancelar) | Botón que llama a `DELETE` y actualiza la lista sin recargar |
-| Botón de tema | Lee y guarda en `localStorage` y cambia la clase de `<html>` |
-| Carrusel de la ficha | Estado de la foto activa y botones |
-| `error.tsx` | Next obliga a que sea de cliente: recibe `reset()` para reintentar |
+| `EnlaceActivo` (cabecera y selector) | Necesita la ruta actual con `usePathname()` de `next/navigation`. La cabecera y el layout de `/modelos`, que lo usan, siguen siendo de servidor |
+| `BotonTema` | Lee y cambia la clase de `<html>` y guarda la elección en `localStorage`: APIs que solo existen en el navegador |
+| `Galeria` (carrusel de la ficha) | Estado de la foto activa (`useState`) y botones. Recibe de la página de servidor solo datos serializables (`src` y `alt`), ninguna función |
+| `error.tsx` | Next lo exige: es un error boundary de React y recibe la función `retry()` |
+| Formulario de reserva | _Fase 3:_ estado de los campos, validación mientras escribes y `fetch` al API propio |
+| Lista de reservas | _Fase 3:_ botón que llama a `DELETE` y actualiza la lista sin recargar |
+
+La comparativa ordena y filtra **sin un solo componente de cliente**: los botones son `<Link>` a URLs con
+`searchParams` y el servidor devuelve la tabla ya ordenada.
 
 Las páginas leen los modelos directamente desde `lib/` en el servidor, no llamando a su propio API: Next
 desaconseja que un Server Component haga `fetch` a un Route Handler de la misma app (es un viaje de red
@@ -207,5 +226,21 @@ dependencias y ejecutar los tests. Los commits los hago yo al terminar cada fase
   el nombre. Para una persona es poco intuitivo: lo natural es pulsar en cualquier parte de la tarjeta.
   Le pedí que el enlace envolviera la tarjeta completa, con un contorno visible al navegar con teclado,
   y que siga ese criterio en todas las tarjetas de modelo de la app.
+- **El Ultime, primero:** al ver la portada de la fase 2, la gama empezaba por el A110 básico amarillo.
+  Le pedí poner en ese sitio el A110 R Ultime, que tiene mucha más presencia como primera imagen. Pasa
+  a ser el primero de la gama; el resto mantiene su orden. Como la portada, el selector de modelos y el
+  «orden de la gama» de la comparativa salen todos del orden del JSON, el cambio es uno solo y se ve
+  igual en toda la app.
+- **`error.tsx` con `retry()` en vez de `reset()`:** mis apuntes usan `reset()`. Al leer la documentación
+  de Next 16.5 que viene en el paquete, Claude vio que desde la 16.3 la opción recomendada es `retry()`:
+  vuelve a pedir los datos al servidor, mientras que `reset()` solo repinta lo que ya había, así que con
+  un fallo de lectura de datos el error volvería a salir. Además lo puso en la raíz de `app/`, porque un
+  `error.tsx` no recoge los errores del layout de su misma carpeta y el layout de `/modelos` también lee
+  los datos.
+- **Título del 404 de un modelo:** intentó que `/modelos/a120` tuviera el título «Modelo no encontrado»,
+  primero desde `generateMetadata` y luego con un `<title>` de React dentro de `not-found.tsx`. Al
+  comprobar el HTML con `curl` vio que ninguno de los dos llegaba al `<head>`: un `not-found.tsx` anidado
+  no admite metadatos (solo el de la raíz). Quitó el truco que no funcionaba. Lo importante sí está
+  comprobado: la respuesta es un 404 de verdad y Next añade `noindex`.
 
 _Se completa al cerrar cada fase con lo que reviso, corrijo o rechazo._

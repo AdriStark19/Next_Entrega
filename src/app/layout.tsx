@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import { Michroma, Saira } from 'next/font/google'
+import Cabecera from '@/components/Cabecera'
+import PiePagina from '@/components/PiePagina'
 import './globals.css'
 
 const michroma = Michroma({ weight: '400', subsets: ['latin'], variable: '--font-michroma' })
@@ -25,7 +27,11 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: scriptTema }} />
       </head>
-      <body className="flex min-h-dvh flex-col">{children}</body>
+      <body className="flex min-h-dvh flex-col">
+        <Cabecera />
+        <main className="flex-1">{children}</main>
+        <PiePagina />
+      </body>
     </html>
   )
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  formatearCifra,
   formatearEntero,
   formatearPesoPotencia,
   formatearSegundos,
@@ -46,6 +47,21 @@ describe('relacionPesoPotencia', () => {
     expect(() => relacionPesoPotencia(1180, 0)).toThrow(RangeError)
     expect(() => relacionPesoPotencia(-1, 300)).toThrow(RangeError)
     expect(() => relacionPesoPotencia(Number.NaN, 300)).toThrow(RangeError)
+  })
+})
+
+describe('formatearCifra', () => {
+  it('añade la unidad y el punto de miles', () => {
+    expect(formatearCifra(1108, 'kg')).toBe('1.108 kg')
+    expect(formatearCifra(345, 'CV')).toBe('345 CV')
+  })
+
+  it('devuelve null si el dato no está publicado, para que la interfaz pinte «—»', () => {
+    expect(formatearCifra(null, 'kg')).toBeNull()
+  })
+
+  it('el cero es un dato, no un hueco', () => {
+    expect(formatearCifra(0, 'kWh')).toBe('0 kWh')
   })
 })
 
