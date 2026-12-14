@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+/* Tokens de la U5 (pixel-perfect). El tema oscuro se activa con la clase .dark en <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-alpine: #0055a4;
+  --color-alpine-oscuro: #00305d;
+  --color-alpine-noche: #001430;
+  --color-bwt: #ff7fbf;
+  --color-bwt-oscuro: #d0558f;
+  --color-celeste: #12a6da;
+  --color-celeste-oscuro: #055a80;
+  --color-grafito: #16181d;
+  --color-plata: #d4d8df;
+
+  /* Forma y espaciado */
+  --radius-pieza: 0.25rem;
+  --spacing-nav: 4rem;
+
+  /* Animación de entrada de la U5. --retraso se fija en cada elemento. */
+  --animate-entrada: entrada 0.6s ease-out var(--retraso, 0s) both;
+
+  @keyframes entrada {
+    from {
+      opacity: 0;
+      transform: translateY(1rem);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+/* Fuentes: next/font las sirve desde el propio dominio y expone estas variables en <html>.
+   Michroma para la marca (la libre más parecida a la de Alpine) y Saira para el resto. */
+@theme inline {
+  --font-sans: var(--font-saira), ui-sans-serif, system-ui, sans-serif;
+  --font-marca: var(--font-michroma), ui-sans-serif, system-ui, sans-serif;
+  --tracking-marca: 0.05em;
+}
+
+/* Tokens semánticos: apuntan a la paleta y cambian solos con el tema (.dark),
+   así los componentes usan un único nombre y no repiten dark: en cada clase. */
+@theme inline {
+  --color-fondo: var(--fondo);
+  --color-texto: var(--texto);
+  --color-superficie: var(--superficie);
+  --color-sobre-superficie: var(--sobre-superficie);
+  --color-acento: var(--acento);
+  --color-sobre-acento: var(--sobre-acento);
+  --color-separador: var(--separador);
+  --color-titulo-tarjeta: var(--titulo-tarjeta);
+  --color-sombra: var(--sombra);
+}
+
+@layer base {
+  :root {
+    --fondo: var(--color-celeste);
+    --texto: var(--color-grafito);
+    --superficie: var(--color-alpine);
+    --sobre-superficie: var(--color-white);
+    --acento: var(--color-bwt);
+    --sobre-acento: var(--color-grafito);
+    --separador: rgb(255 255 255 / 0.15);
+    --sombra: var(--color-alpine);
+    --titulo-tarjeta: var(--color-alpine-oscuro);
+    color-scheme: light;
+  }
+
+  .dark {
+    --fondo: var(--color-celeste-oscuro);
+    --texto: var(--color-plata);
+    --superficie: var(--color-alpine-oscuro);
+    --sobre-superficie: var(--color-plata);
+    --acento: var(--color-bwt-oscuro);
+    --titulo-tarjeta: var(--color-alpine-noche);
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-fondo font-sans text-texto antialiased;
+  }
+}
+
+/* Patrones repetidos de la interfaz, con sus estados hover */
+@utility boton-contorno {
+  @apply rounded-pieza border-2 border-acento text-sobre-superficie shadow-sm shadow-acento/30 transition-shadow duration-200 hover:shadow-lg hover:shadow-acento/60;
+}
+
+@utility boton-solido {
+  @apply grid size-10 place-items-center rounded-pieza bg-superficie text-sobre-superficie shadow-sm shadow-sombra/30 transition-shadow duration-200 hover:shadow-lg hover:shadow-sombra/50;
+}
+
+@utility boton-cta {
+  @apply inline-flex items-center rounded-pieza bg-superficie px-4 py-2 text-sm font-semibold tracking-wide text-sobre-superficie shadow-sm shadow-sombra/30 transition-shadow duration-200 hover:shadow-lg hover:shadow-sombra/50;
+}
+
+@utility boton-cta-rosa {
+  @apply inline-flex items-center rounded-pieza bg-acento px-4 py-1.5 text-sm font-semibold tracking-wide text-sobre-acento shadow-sm shadow-acento/30 transition-shadow duration-200 hover:shadow-lg hover:shadow-acento/60;
+}
+
+@utility tarjeta {
+  @apply overflow-hidden rounded-pieza border-2 border-acento bg-superficie text-sobre-superficie shadow-md shadow-sombra/30 transition-shadow duration-200 hover:shadow-lg hover:shadow-acento/60;
+}
