@@ -1,13 +1,13 @@
 # ALPINE · GAMA Y PRUEBAS
 
-  M7 · Boss Final · Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Zod · Vitest · React Testing Library
+  M6 · Boss Final (U7) · Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Zod · Vitest · React Testing Library
 
 Continuación de la landing del Alpine A110 GTS de la U5 (Pixel Perfect): aquella era una sola página
 estática con un botón «Reserva una prueba» que solo abría el correo. Aquí pasa a ser una app de Next.js
 con toda la gama, una ficha por modelo en una ruta dinámica y un API propio que gestiona de verdad las
 reservas de pruebas.
 
-**Producción:** _pendiente de desplegar en Vercel_
+**Producción:** https://next-entrega.vercel.app (Vercel)
 
 > Proyecto académico. No está afiliado a Alpine ni a Renault Group.
 
@@ -44,7 +44,8 @@ las reservas las guarda el propio servidor.
   (422 del API).
 - **Reserva duplicada:** reservar dos veces el mismo modelo, día y hora → «Ya hay una prueba de este
   modelo a esa hora» (409).
-- **API a mano** (con el servidor arrancado):
+- **API a mano** (con `npm run dev`; contra producción, cambiar `http://localhost:3000` por
+  `https://next-entrega.vercel.app`):
 
 ```bash
 curl -i http://localhost:3000/api/reservas
@@ -187,7 +188,9 @@ dependencias y ejecutar los tests. Los commits los hago yo al terminar cada fase
   README y despliegue) y parar al final de cada una para que la revise antes de hacer el commit.
 - Usar **Next 16** y sus APIs actuales: la navegación de App Router (`next/navigation`) en vez de la del
   Pages Router (`next/router`).
-- Escribir este README siguiendo la plantilla de mi entrega de la U5.
+- Escribir este README siguiendo la plantilla de mi entrega de la U5, solo con hechos reales en «Uso de
+  IA» y «Autopsia».
+- No sobredimensionar la app: la defensa es escrita y cada pieza tiene que poder explicarla.
 
 **Cómo ha trabajado**
 - Antes de proponer nada leyó las carpetas de mis misiones anteriores para conocer mis temáticas.
@@ -211,6 +214,11 @@ dependencias y ejecutar los tests. Los commits los hago yo al terminar cada fase
   `sharp` (viene con Next) recortó las bandas y las marcas que se podían quitar sin cortar el coche, las
   pasó a WebP de 1920 px como máximo con nombres descriptivos y apartó el resto. Los originales se
   conservan en `fotos-originales/`, fuera de `public/` y del repositorio.
+- Cerró cada fase con tests, `tsc`, lint y `npm run build`, y comprobó con `curl` contra el servidor de
+  producción los códigos de estado de las páginas y del API.
+- El despliegue en Vercel lo hice yo con mi cuenta, importando el repo de GitHub. Después Claude
+  comprobó la web publicada con `curl`: las páginas dan 200, `/modelos/a120` y una ruta inventada dan
+  404, y el API responde 200, 400, 422 y 405 igual que en local.
 
 ## Autopsia
 
@@ -289,7 +297,6 @@ dependencias y ejecutar los tests. Los commits los hago yo al terminar cada fase
 - **GET sin datos personales:** al escribir el GET, Claude decidió no devolver nombres ni correos,
   solo los huecos ocupados: el GET es una URL pública y cualquiera podría leerla. Lo comprobó con los
   tests y con `curl` contra el servidor de producción.
-
 - **Tests que pasaban con un error de tipos:** en la fase 3, Claude escribió un test que pasaba con
   `npm test`, pero `npm run build` falló: la hora del objeto de prueba era un `string` cualquiera y no
   una de las horas válidas. Vitest no comprueba los tipos, solo ejecuta; el build sí. Lo corrigió tipando
@@ -298,5 +305,3 @@ dependencias y ejecutar los tests. Los commits los hago yo al terminar cada fase
   sobredimensionar, solo se prueban con RTL las tres hojas de cliente con lógica (formulario, galería y
   enlace activo). `BotonTema` no se prueba: su lógica es leer y escribir `localStorage`, y un test solo
   comprobaría que jsdom imita al navegador.
-
-_Se completa al cerrar cada fase con lo que reviso, corrijo o rechazo._
