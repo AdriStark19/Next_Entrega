@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-// Validación de data/modelos.json. Está separada de la lectura del archivo para poder
+// Validación de src/data/modelos.json. Está separada de la lectura del archivo para poder
 // usarla en tests y en el navegador (el formulario de reserva solo necesita los tipos).
 
 const esquemaFoto = z.object({
@@ -21,22 +21,23 @@ export const esquemaModelo = z
     potenciaCv: z.number().positive(),
     parNm: z.number().positive(),
     aceleracionS: z.number().positive(),
-    velocidadMaxKmh: z.number().positive(),
-    pesoKg: z.number().positive(),
+    // null = Alpine no publica el dato (la ficha muestra «—» en vez de inventarlo).
+    velocidadMaxKmh: z.number().positive().nullable(),
+    pesoKg: z.number().positive().nullable(),
     bateriaKwh: z.number().positive().nullable(),
     autonomiaKm: z.number().positive().nullable(),
-    /** Solo en ediciones limitadas (A110 R Ultime: 110). null = serie normal. */
-    unidades: z.int().positive().nullable(),
     descripcion: z.string().min(1),
+    /** Notas al pie de la ficha (condiciones de medida, versión a la que se refiere un dato…). */
+    notas: z.array(z.string().min(1, 'Nota vacía')),
     galeria: z.array(esquemaFoto),
   })
-  // Un eléctrico necesita batería y autonomía; uno de combustión no puede tenerlas.
-  .refine((m) => (m.propulsion === 'electrico') === (m.bateriaKwh !== null), {
-    message: 'La batería solo existe (y es obligatoria) en los eléctricos',
+  // Un eléctrico puede no tener publicados batería o autonomía; uno de combustión no puede tenerlas.
+  .refine((m) => m.propulsion === 'electrico' || m.bateriaKwh === null, {
+    message: 'Un modelo de combustión no tiene batería',
     path: ['bateriaKwh'],
   })
-  .refine((m) => (m.propulsion === 'electrico') === (m.autonomiaKm !== null), {
-    message: 'La autonomía solo existe (y es obligatoria) en los eléctricos',
+  .refine((m) => m.propulsion === 'electrico' || m.autonomiaKm === null, {
+    message: 'Un modelo de combustión no tiene autonomía eléctrica',
     path: ['autonomiaKm'],
   })
 
@@ -55,7 +56,7 @@ export function validarModelos(datos: unknown): Modelo[] {
     const detalle = resultado.error.issues
       .map((issue) => `${issue.path.join('.') || '(raíz)'}: ${issue.message}`)
       .join('; ')
-    throw new Error(`data/modelos.json no es válido → ${detalle}`)
+    throw new Error(`src/data/modelos.json no es válido → ${detalle}`)
   }
   return resultado.data
 }

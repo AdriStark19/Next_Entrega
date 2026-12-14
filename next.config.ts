@@ -13,10 +13,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  // lib/modelos.ts lee data/modelos.json con fs en tiempo de ejecución: nos aseguramos de que
+  // src/lib/modelos.ts lee src/data/modelos.json con fs en tiempo de ejecución: nos aseguramos de que
   // el JSON viaja con las funciones del servidor al desplegar en Vercel.
   outputFileTracingIncludes: {
-    '/**': ['./data/**/*.json'],
+    '/**': ['./src/data/**/*.json'],
   },
 }
 

@@ -21,7 +21,7 @@ npm run build    # comprueba tipos y genera la versión de producción
 npm run lint
 ```
 
-No hace falta ninguna API externa ni variables de entorno: los modelos salen de `data/modelos.json` y
+No hace falta ninguna API externa ni variables de entorno: los modelos salen de `src/data/modelos.json` y
 las reservas las guarda el propio servidor.
 
 **Qué puedes hacer**
@@ -36,7 +36,7 @@ las reservas las guarda el propio servidor.
 **Qué probar**
 - **Modelo inexistente:** `/modelos/a120` muestra la página «Modelo no encontrado» (`notFound()`).
 - **Ruta inexistente:** cualquier otra URL muestra el 404 general.
-- **Error en los datos:** cambiar en `data/modelos.json` una potencia por `"cafetera"`. Zod rechaza el
+- **Error en los datos:** cambiar en `src/data/modelos.json` una potencia por `"cafetera"`. Zod rechaza el
   archivo, la carga lanza un error y aparece `error.tsx` con botón de reintentar en lugar de romper la app.
 - **Reserva inválida:** fecha pasada, domingo, fuera de horario o modelo que no existe → error en el
   campo (422 desde el API).
@@ -51,27 +51,36 @@ curl -i -X DELETE http://localhost:3000/api/reservas/ID_DE_LA_RESERVA
 
 ## Estructura
 
+Sigue la estructura de los apuntes de la U6 (`create-next-app --src-dir`): todo el código bajo `src/`.
+
 ```
-app/
-├─ layout.tsx                 cabecera, pie y tema (layout raíz)
-├─ page.tsx                   portada con la gama
-├─ not-found.tsx              404 general
-├─ modelos/
-│  ├─ layout.tsx              layout anidado: selector de modelos común a la comparativa y las fichas
-│  ├─ page.tsx                comparativa
-│  └─ [slug]/                 ruta dinámica
-│     ├─ page.tsx             ficha del modelo
-│     ├─ loading.tsx
-│     ├─ error.tsx
-│     └─ not-found.tsx        «Modelo no encontrado»
-├─ reservas/page.tsx          mis reservas
-└─ api/reservas/
-   ├─ route.ts                GET, POST
-   └─ [id]/route.ts           GET, DELETE
-data/modelos.json             datos de la gama
-lib/                          lectura y validación de datos, lógica de reservas (sin React)
-components/                   componentes compartidos
+src/
+├─ app/
+│  ├─ layout.tsx                cabecera, pie y tema (layout raíz)
+│  ├─ page.tsx                  portada con la gama
+│  ├─ not-found.tsx             404 general
+│  ├─ modelos/
+│  │  ├─ layout.tsx             layout anidado: selector de modelos común a la comparativa y las fichas
+│  │  ├─ (listado)/             grupo de rutas: no cambia la URL, que sigue siendo /modelos
+│  │  │  ├─ page.tsx            comparativa
+│  │  │  └─ loading.tsx         esqueleto solo del listado
+│  │  └─ [slug]/                ruta dinámica
+│  │     ├─ page.tsx            ficha del modelo
+│  │     ├─ error.tsx
+│  │     └─ not-found.tsx       «Modelo no encontrado»
+│  ├─ reservas/page.tsx         mis reservas
+│  └─ api/reservas/
+│     ├─ route.ts               GET, POST
+│     └─ [id]/route.ts          GET, DELETE
+├─ components/                  componentes compartidos
+├─ data/modelos.json            datos de la gama
+└─ lib/                         lectura y validación de datos, lógica de reservas (sin React)
 ```
+
+**Por qué el `loading.tsx` está en `(listado)/` y no en `[slug]/`:** un `loading.tsx` hace que la respuesta
+empiece a enviarse con el esqueleto (y estado 200) antes de saber si el modelo existe. Si envolviera a
+`[slug]`, `/modelos/a120` mostraría «Modelo no encontrado» pero con un 200 en vez de un 404. Con el
+grupo de rutas, el listado tiene su esqueleto y la ficha devuelve un 404 de verdad.
 
 ### Frontera servidor / cliente
 
@@ -88,6 +97,12 @@ Todo es Server Component salvo lo que necesita estado, eventos o APIs del navega
 Las páginas leen los modelos directamente desde `lib/` en el servidor, no llamando a su propio API: Next
 desaconseja que un Server Component haga `fetch` a un Route Handler de la misma app (es un viaje de red
 innecesario). El API lo consume quien lo necesita de verdad, el navegador (formulario y lista de reservas).
+
+**¿Por qué un Route Handler y no una Server Action?** Las Server Actions son para mutaciones internas de
+la propia app; los Route Handlers, para APIs con URL pública. Las reservas son un recurso que debe poder
+usarse fuera de la web (con `curl`, una app móvil o el sistema del concesionario), con métodos HTTP y
+códigos de estado propios (201, 204, 404, 409, 422), así que encaja un Route Handler. Para no duplicar
+lógica, no hay también una Server Action que haga lo mismo.
 
 ### API de reservas
 
@@ -135,7 +150,7 @@ dependencias y ejecutar los tests. Los commits los hago yo al terminar cada fase
   lo quitó y usó la opción nativa `resolve.tsconfigPaths`.
 - El build avisaba de un `package-lock.json` suelto en mi carpeta de usuario; fijó `turbopack.root` en
   `next.config.ts` en vez de tocar archivos fuera del proyecto.
-- Comprobó con el build que `data/modelos.json` se incluye en el paquete del servidor (necesario en
+- Comprobó con el build que `src/data/modelos.json` se incluye en el paquete del servidor (necesario en
   Vercel, porque se lee con `fs` en tiempo de ejecución).
 - Las fotos de cada modelo las busqué yo y las dejé en una carpeta por modelo. Antes de usarlas las
   revisó una a una: todas eran del modelo correcto, pero varias tenían marcas de agua (Autogespot,
@@ -156,7 +171,37 @@ dependencias y ejecutar los tests. Los commits los hago yo al terminar cada fase
 - **Versión de Next:** le recordé que el proyecto es Next 16 y que la navegación va con `next/navigation`;
   a partir de ahí revisó la documentación incluida en el paquete antes de escribir rutas.
 - **Gama:** tras revisar los modelos que había propuesto le pedí añadir el más único de la marca, el
-  **A110 R Ultime**, edición limitada a 110 unidades. Para mostrarlo se añadió al esquema el campo
-  `unidades` (solo en ediciones limitadas), con sus tests.
+  **A110 R Ultime**.
+- **Dato impreciso del Ultime:** al añadirlo, Claude lo presentó como «edición limitada a 110
+  unidades», con un campo `unidades` en el esquema y la frase «solo se fabrican 110 unidades» en la ficha.
+  Lo detecté al revisar la ficha: 110 eran las unidades previstas, pero las vendidas fueron bastantes
+  menos (unas 58, según lo que yo sabía), así que la cifra no es precisa. Le pedí quitar el dato: se
+  eliminaron el campo, sus tests y las menciones en el eslogan y la descripción.
+- **Fichas técnicas contrastadas con la web oficial:** vi en
+  [alpinecars.es/gama](https://www.alpinecars.es/gama.html) que el A110 R Ultime marca 280 km/h, no los
+  285 que había puesto Claude, y le pasé el enlace para que contrastara toda la gama. Al principio me
+  pareció raro que el Ultime, con más potencia, corriera menos que el R, y pensé que podía ser un error
+  de Alpine; el dato es coherente con su aerodinámica de más carga (alerón y carrocería ensanchada) y es
+  «velocidad máxima en circuito», así que se queda el oficial. La comparación sacó más errores suyos:
+  - Ultime: 280 km/h y 1.100 kg (había puesto 285 km/h y 1.129 kg; 285 es la cifra del R).
+  - GTS: 1.108 kg (no 1.180, que venía de mi U5). La web da 260 km/h de serie y 275 con el kit aero;
+    Claude lo cambió a 260, pero el GTS de las fotos lleva el kit aero, así que le pedí dejar 275 con una
+    nota que explica que sin el kit son 260.
+  - A110 R: 1.084 kg (había 1.082). Alpine ya lo vende como A110 R70, pero lo mantengo como A110 R
+    porque las fotos mezclan el R anterior y el R70. Le pedí que la ficha englobe todas las versiones R
+    (R, R Le Mans, R Fernando Alonso, R70…): el eslogan y la descripción las nombran y una nota aclara
+    que las cifras son las del R70, la versión actual.
+  - A390: 824 Nm de par (había 808).
+  - Eléctricos: Alpine no publica peso ni velocidad máxima por versión, ni la batería del A290, y la
+    autonomía que da no es de la versión GTS. Claude había rellenado esas cifras sin fuente. Decidí
+    mostrar solo lo verificado: esos campos pasan a `null` en el JSON, la ficha muestra «—» y las
+    condiciones de cada dato (kit aero, gasolina RON102, autonomía WLTP de otra versión) van como notas
+    al pie en un campo nuevo `notas`.
+- **Estructura de carpetas de los apuntes:** le pregunté si seguía la estructura de mis apuntes de la
+  U6 y no lo hacía. Había creado el proyecto sin carpeta `src/` (`--no-src-dir`), cuando los apuntes usan
+  `create-next-app --src-dir`; lo movió todo a `src/` (`app`, `lib`, `data`) y ajustó el alias `@/*`, las
+  rutas de lectura del JSON y el `next.config.ts`. Al leer los apuntes vio además que su plan tenía un
+  `loading.tsx` dentro de `modelos/[slug]/`, que hace que una ficha inexistente responda con estado 200
+  en lugar de 404; el esqueleto pasa a un grupo de rutas `modelos/(listado)/`, como indican los apuntes.
 
 _Se completa al cerrar cada fase con lo que reviso, corrijo o rechazo._

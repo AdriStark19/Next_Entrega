@@ -16,16 +16,16 @@ const gts = {
   potenciaCv: 300,
   parNm: 340,
   aceleracionS: 4.2,
-  velocidadMaxKmh: 275,
-  pesoKg: 1180,
+  velocidadMaxKmh: 260,
+  pesoKg: 1108,
   bateriaKwh: null,
   autonomiaKm: null,
-  unidades: null,
   descripcion: 'Texto',
+  notas: [],
   galeria: [{ src: '/modelos/a110-gts/perfil.jpg', alt: 'De perfil' }],
 }
 
-const electrico = { ...gts, slug: 'a290', propulsion: 'electrico', bateriaKwh: 52, autonomiaKm: 364 }
+const electrico = { ...gts, slug: 'a390', propulsion: 'electrico', bateriaKwh: 89, autonomiaKm: 557 }
 
 describe('validarModelos', () => {
   it('acepta el data/modelos.json del proyecto', () => {
@@ -46,16 +46,6 @@ describe('validarModelos', () => {
     expect(faltan).toEqual([])
   })
 
-  it('acepta una edición limitada con número de unidades', () => {
-    expect(validarModelos([{ ...gts, unidades: 110 }])[0].unidades).toBe(110)
-  })
-
-  it('rechaza un número de unidades decimal, cero o negativo', () => {
-    for (const unidades of [110.5, 0, -1]) {
-      expect(() => validarModelos([{ ...gts, unidades }]), String(unidades)).toThrow(/unidades/)
-    }
-  })
-
   it('acepta un modelo de combustión y uno eléctrico bien formados', () => {
     expect(validarModelos([gts, electrico])).toHaveLength(2)
   })
@@ -73,13 +63,27 @@ describe('validarModelos', () => {
     expect(() => validarModelos([{ ...gts, aceleracionS: -4.2 }])).toThrow(/aceleracionS/)
   })
 
-  it('rechaza un eléctrico sin batería ni autonomía', () => {
-    expect(() => validarModelos([{ ...electrico, bateriaKwh: null }])).toThrow(/bateriaKwh/)
-    expect(() => validarModelos([{ ...electrico, autonomiaKm: null }])).toThrow(/autonomiaKm/)
+  it('acepta datos sin publicar (null) en lugar de obligar a inventarlos', () => {
+    const [sinDatos] = validarModelos([
+      { ...electrico, pesoKg: null, velocidadMaxKmh: null, bateriaKwh: null, autonomiaKm: null },
+    ])
+    expect(sinDatos.pesoKg).toBeNull()
+    expect(sinDatos.velocidadMaxKmh).toBeNull()
   })
 
-  it('rechaza un modelo de combustión con batería', () => {
+  it('no acepta undefined donde falta un dato: hay que poner null a propósito', () => {
+    const sinCampo: Partial<typeof gts> = { ...gts }
+    delete sinCampo.pesoKg
+    expect(() => validarModelos([sinCampo])).toThrow(/pesoKg/)
+  })
+
+  it('rechaza un modelo de combustión con batería o autonomía eléctrica', () => {
     expect(() => validarModelos([{ ...gts, bateriaKwh: 52 }])).toThrow(/bateriaKwh/)
+    expect(() => validarModelos([{ ...gts, autonomiaKm: 380 }])).toThrow(/autonomiaKm/)
+  })
+
+  it('rechaza notas vacías', () => {
+    expect(() => validarModelos([{ ...gts, notas: ['Con kit aero', ''] }])).toThrow(/notas\.1/)
   })
 
   it('rechaza slugs con mayúsculas, espacios o guiones sobrantes', () => {

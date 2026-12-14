@@ -4,7 +4,7 @@ import path from 'node:path'
 import { cache } from 'react'
 import { validarModelos, type Modelo } from './esquema-modelo'
 
-const RUTA_DATOS = path.join(process.cwd(), 'data', 'modelos.json')
+const RUTA_DATOS = path.join(process.cwd(), 'src', 'data', 'modelos.json')
 
 /**
  * Lee y valida la gama en el servidor. Hace de "base de datos" de la app: es asíncrona como lo sería
