@@ -203,5 +203,9 @@ dependencias y ejecutar los tests. Los commits los hago yo al terminar cada fase
   rutas de lectura del JSON y el `next.config.ts`. Al leer los apuntes vio además que su plan tenía un
   `loading.tsx` dentro de `modelos/[slug]/`, que hace que una ficha inexistente responda con estado 200
   en lugar de 404; el esqueleto pasa a un grupo de rutas `modelos/(listado)/`, como indican los apuntes.
+- **Tarjetas clicables enteras:** al probar la portada vi que en cada tarjeta de modelo solo era clicable
+  el nombre. Para una persona es poco intuitivo: lo natural es pulsar en cualquier parte de la tarjeta.
+  Le pedí que el enlace envolviera la tarjeta completa, con un contorno visible al navegar con teclado,
+  y que siga ese criterio en todas las tarjetas de modelo de la app.
 
 _Se completa al cerrar cada fase con lo que reviso, corrijo o rechazo._

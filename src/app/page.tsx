@@ -11,11 +11,15 @@ export default async function Inicio() {
       <h1 className="font-marca text-3xl tracking-marca uppercase">Alpine</h1>
       <ul className="mt-6 grid gap-3">
         {modelos.map((modelo) => (
-          <li key={modelo.slug} className="tarjeta p-4">
-            <Link href={`/modelos/${modelo.slug}`} className="font-marca tracking-marca">
-              {modelo.nombre}
+          <li key={modelo.slug}>
+            {/* El enlace envuelve toda la tarjeta: se puede pulsar en cualquier parte, no solo en el nombre. */}
+            <Link
+              href={`/modelos/${modelo.slug}`}
+              className="tarjeta block p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento"
+            >
+              <span className="font-marca tracking-marca">{modelo.nombre}</span>
+              <p className="text-sm opacity-85">{modelo.eslogan}</p>
             </Link>
-            <p className="text-sm opacity-85">{modelo.eslogan}</p>
           </li>
         ))}
       </ul>
